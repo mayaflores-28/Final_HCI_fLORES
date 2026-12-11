@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pulso Comercial | SaaS CRM - Prototipo HCI (Regla 60-30-10)</title>
+  <!-- Carga de Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fuente Inter para legibilidad y contraste -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <style>
+    /* Configuración base y tokens de la Regla 60-30-10 */
+    :root {
+      --color-60-bg: #F8FAFC;       /* 60% Gris claro dominante */
+      --color-30-navy: #1E293B;     /* 30% Azul marino secundario */
+      --color-10-electric: #2563EB; /* 10% Azul eléctrico de acento */
+    }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--color-60-bg);
+      color: var(--color-30-navy);
+      overflow-x: hidden;
+    }
+
+    /* Estilos de etiquetas de anotación HCI (visibles cuando .show-annotations está activo) */
+    .hci-badge {
+      display: none;
+      animation: popIn 0.2s ease-out forwards;
+    }
+
+    body.show-annotations .hci-badge {
+      display: inline-flex;
+    }
+
+    body.show-annotations .hci-highlight {
+      outline: 2px dashed #2563EB;
+      outline-offset: 3px;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: translateY(-4px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    /* Accesibilidad: áreas táctiles mínimas de 44px y foco visible */
+    .touch-target {
+      min-height: 44px;
+    }
+
+    button:focus-visible, input:focus-visible {
+      outline: 3px solid #2563EB;
+      outline-offset: 2px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- BARRA DE CONTROL DEL PROTOTIPO (Selector de Pantallas + Toggle de Anotaciones HCI & 60-30-10) -->
+  <div class="bg-slate-900 text-white border-b border-slate-700 px-4 py-3 sticky top-0 z-40 shadow-md">
+    <div class="max-w-7xl mx-auto flex flex-col lg:flex-row items-center justify-between gap-3">
+      <div class="flex items-center gap-2 text-xs sm:text-sm">
+        <span class="px-2.5 py-1 rounded-full bg-blue-600 font-bold tracking-wide">PROTOTIPO HCI</span>
+        <span class="text-slate-300 font-medium">Wireframe Digitalizado · Regla 60-30-10</span>
+      </div>
+
+      <!-- Selector rápido entre los 3 Segmentos / Pantallas -->
+      <div class="flex flex-wrap items-center justify-center gap-2" role="tablist" aria-label="Selector de pantallas por segmento">
+        <button onclick="switchScreen(1)" id="btn-seg-1" class="touch-target px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 text-white shadow transition">
+          Pantalla 1: Ventas / Productos
+        </button>
+        <button onclick="switchScreen(2)" id="btn-seg-2" class="touch-target px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+          Pantalla 2: Ventas / Clientes
+        </button>
+        <button onclick="switchScreen(3)" id="btn-seg-3" class="touch-target px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition">
+          Pantalla 3: Logística
+        </button>
+      </div>
+
+      <!-- Botón Interruptor para mostrar/ocultar etiquetas de Principios HCI y Regla 60-30-10 -->
+      <button id="toggle-annotations" onclick="toggleAnnotations()" aria-pressed="false" class="touch-target px-4 py-2 rounded-xl text-xs sm:text-sm font-bold border-2 border-amber-400 text-amber-300 hover:bg-amber-400 hover:text-slate-900 transition flex items-center gap-2">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+        </svg>
+        <span>Anotaciones HCI &amp; 60-30-10: OFF</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- LEYENDA FLOTANTE DE REGLA 60-30-10 (Visible al activar anotaciones) -->
+  <div id="color-legend-banner" class="hidden bg-white border-b-2 border-blue-600 px-4 py-2.5 shadow-sm">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs">
+      <div class="font-bold text-slate-800 flex items-center gap-1.5">
+        <span>🎨 Paleta Aplicada (Regla 60-30-10):</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-4">
+        <span class="flex items-center gap-1.5 font-medium text-slate-700">
+          <span class="w-4 h-4 rounded border border-slate-400 inline-block" style="background:#F8FAFC;"></span>
+          <strong>60% Gris Claro (#F8FAFC):</strong> Fondo y descanso visual
+        </span>
+        <span class="flex items-center gap-1.5 font-medium text-slate-700">
+          <span class="w-4 h-4 rounded inline-block" style="background:#1E293B;"></span>
+          <strong>30% Azul Marino (#1E293B):</strong> Cabecera, tarjetas y bordes
+        </span>
+        <span class="flex items-center gap-1.5 font-medium text-slate-700">
+          <span class="w-4 h-4 rounded inline-block" style="background:#2563EB;"></span>
+          <strong>10% Azul Eléctrico (#2563EB):</strong> Botones CTA principales y estado activo
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENEDOR PRINCIPAL DEL SISTEMA SAAS: PULSO COMERCIAL -->
+  <div class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 flex flex-col">
+
+    <!-- ENCABEZADO GLOBAL DEL SAAS (30% Azul Marino #1E293B) -->
+    <header class="bg-[#1E293B] text-white rounded-2xl shadow-lg p-4 sm:px-6 mb-6 relative hci-highlight">
+      <!-- Etiqueta de Color 30% y Principio de Navegación Enfocada -->
+      <div class="hci-badge absolute -top-3 left-4 bg-amber-300 text-slate-900 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full shadow border border-slate-900 items-center gap-1">
+        <span>30% Azul Marino · Arquitectura Info: Navegación Enfocada</span>
+      </div>
+
+      <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+        <!-- Marca SAAS -->
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-[#2563EB] flex items-center justify-center font-extrabold text-lg tracking-tight shadow">
+            PC
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-700 text-blue-300">SAAS</span>
+              <h1 class="text-lg sm:text-xl font-bold tracking-tight">Pulso Comercial</h1>
+            </div>
+            <p id="header-segment-subtitle" class="text-xs text-slate-300">Segmento 1: Encargados de ventas (Gestión de productos)</p>
+          </div>
+        </div>
+
+        <!-- Navegación Principal Consistente -->
+        <nav class="flex items-center gap-2 bg-slate-800/90 p-1.5 rounded-xl border border-slate-700" aria-label="Navegación principal del CRM">
+          <button onclick="switchScreen(1)" id="nav-tab-1" class="touch-target px-4 py-2 rounded-lg text-sm font-semibold bg-[#2563EB] text-white shadow transition">
+            Productos
+          </button>
+          <button onclick="switchScreen(2)" id="nav-tab-2" class="touch-target px-4 py-2 rounded-lg text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-700 transition">
+            Ventas / Clientes
+          </button>
+          <button onclick="switchScreen(3)" id="nav-tab-3" class="touch-target px-4 py-2 rounded-lg text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-700 transition">
+            Logística
+          </button>
+        </nav>
+
+        <!-- Buscador Rápido / Lupa Superior Derecha (Como en los bocetos) -->
+        <div class="flex items-center gap-2 w-full md:w-auto justify-end">
+          <div id="header-search-box" class="relative flex-1 md:w-64">
+            <input
+              type="text"
+              id="global-search-input"
+              oninput="handleGlobalSearch(this.value)"
+              placeholder="Buscar en el catálogo..."
+              aria-label="Buscar"
+              class="touch-target w-full pl-3.5 pr-10 py-2 rounded-xl bg-slate-800 border border-slate-600 text-sm text-white placeholder-slate-400 focus:border-blue-400"
+            />
+            <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-300 pointer-events-none">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+              </svg>
+            </span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- PANTALLA 1: VENTAS / PRODUCTOS (Segmento 1: Encargados de ventas)      -->
+    <!-- ===================================================================== -->
+    <main id="screen-1" class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Panel Izquierdo: FILTRAR (Basado en Boceto 1) -->
+      <aside class="lg:col-span-3 bg-white border-2 border-[#1E293B] rounded-2xl p-5 shadow-sm relative hci-highlight">
+        <div class="hci-badge absolute -top-3 left-3 bg-indigo-100 text-indigo-900 border border-indigo-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+          AI: Búsqueda Filtrada &amp; Clasificación Múltiple
+        </div>
+
+        <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-200">
+          <h2 class="text-base font-extrabold text-[#1E293B] uppercase tracking-wide">Filtrar</h2>
+          <button onclick="resetProductFilters()" class="text-xs font-semibold text-[#2563EB] hover:underline">Limpiar</button>
+        </div>
+
+        <form id="product-filter-form" onsubmit="event.preventDefault(); applyProductFilters();" class="space-y-3">
+          <label class="touch-target flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+            <input type="checkbox" name="prodFilter" value="tipo" onchange="applyProductFilters()" class="w-5 h-5 accent-[#2563EB] rounded" />
+            <div>
+              <span class="block text-sm font-semibold text-[#1E293B]">Tipo</span>
+              <span class="block text-xs text-slate-500">Mobiliario y Hogar</span>
+            </div>
+          </label>
+
+          <label class="touch-target flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+            <input type="checkbox" name="prodFilter" value="precio" onchange="applyProductFilters()" class="w-5 h-5 accent-[#2563EB] rounded" />
+            <div>
+              <span class="block text-sm font-semibold text-[#1E293B]">Precio</span>
+              <span class="block text-xs text-slate-500">Menor a S/ 100</span>
+            </div>
+          </label>
+
+          <label class="touch-target flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+            <input type="checkbox" name="prodFilter" value="stock" onchange="applyProductFilters()" class="w-5 h-5 accent-[#2563EB] rounded" />
+            <div>
+              <span class="block text-sm font-semibold text-[#1E293B]">Stock</span>
+              <span class="block text-xs text-slate-500">Disponible (&gt; 10 uds)</span>
+            </div>
+          </label>
+
+          <label class="touch-target flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+            <input type="checkbox" name="prodFilter" value="mas_vendido" onchange="applyProductFilters()" class="w-5 h-5 accent-[#2563EB] rounded" />
+            <div>
+              <span class="block text-sm font-semibold text-[#1E293B]">Más vendido</span>
+              <span class="block text-xs text-slate-500">Alta rotación semanal</span>
+            </div>
+          </label>
+
+          <button type="submit" class="touch-target w-full mt-2 py-2.5 px-4 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white font-bold text-sm shadow transition">
+            Aplicar Filtros
+          </button>
+        </form>
+      </aside>
+
+      <!-- Zona Central + Derecha: Tarjetas de Productos + Módulo IA -->
+      <section class="lg:col-span-9 space-y-6">
+        <!-- Encabezado de sección con etiqueta de fondo 60% -->
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-white/80 border border-slate-200 rounded-2xl px-4 py-3 relative hci-highlight">
+          <div class="hci-badge absolute -top-3 right-4 bg-slate-200 text-slate-900 border border-slate-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+            60% Gris Claro (#F8FAFC) · Fondo Dominante
+          </div>
+          <div>
+            <h2 class="text-lg font-bold text-[#1E293B]">Catálogo de Productos en Tiempo Real</h2>
+            <p class="text-xs text-slate-600">Verifica precio y stock actualizado antes de cerrar una cotización con el cliente.</p>
+          </div>
+          <span id="product-count-badge" class="text-xs font-bold px-3 py-1.5 rounded-full bg-slate-100 text-[#1E293B] border border-slate-300">
+            Mostrando 4 productos
+          </span>
+        </div>
+
+        <!-- Grid de Tarjetas de Producto (Objetos con estructura consistente) -->
+        <div id="products-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5 relative hci-highlight">
+          <div class="hci-badge absolute -top-3 left-4 bg-emerald-100 text-emerald-900 border border-emerald-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full z-10">
+            AI: Objetos + Revelación Progresiva ("Ver más") · Usabilidad: Consistencia
+          </div>
+          <!-- Las tarjetas se renderizan dinámicamente por JS -->
+        </div>
+
+        <!-- Panel Inferior Derecho: LOGÍSTICA CON IA (Interacción Humano-IA Semana 14) -->
+        <div class="flex justify-end">
+          <div class="w-full md:w-96 bg-[#1E293B] text-white rounded-2xl p-5 shadow-lg border-2 border-slate-700 relative hci-highlight">
+            <div class="hci-badge absolute -top-3 left-4 bg-amber-300 text-slate-900 border border-slate-900 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">
+              Semana 14: Interacción Humano-IA (Agencia Humana)
+            </div>
+
+            <div class="flex items-start justify-between gap-3 mb-3">
+              <div>
+                <span class="text-[11px] font-bold uppercase tracking-wider text-blue-300">Asistente Inteligente</span>
+                <h3 class="text-base font-bold">Logística con IA</h3>
+              </div>
+              <span class="p-2 rounded-xl bg-slate-800 text-blue-400">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                </svg>
+              </span>
+            </div>
+
+            <p id="ai-p1-text" class="text-xs text-slate-300 mb-4 leading-relaxed">
+              Analiza demanda semanal y sugiere reposición automática de stock para evitar quiebres en ventas.
+            </p>
+
+            <!-- Resultado generado por IA (Oculto hasta que el usuario hace clic en Generar) -->
+            <div id="ai-p1-suggestion" class="hidden mb-4 p-3 rounded-xl bg-slate-800 border border-blue-500/50 text-xs text-blue-100">
+              <strong class="block text-blue-300 mb-1">Sugerencia IA lista:</strong>
+              Se recomienda reponer <strong>15 uds de Mesa</strong> (stock bajo: 12 uds) antes del viernes. ¿Deseas aplicar esta orden?
+            </div>
+
+            <div class="flex items-center gap-2 relative">
+              <div class="hci-badge -top-7 right-0 absolute bg-blue-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full shadow">
+                10% Azul Eléctrico (CTA)
+              </div>
+              <button id="btn-ai-p1-generate" onclick="generateProductAI()" class="touch-target flex-1 py-2.5 px-4 rounded-xl bg-[#2563EB] hover:bg-blue-500 text-white font-bold text-sm shadow transition">
+                Generar
+              </button>
+              <button id="btn-ai-p1-dismiss" onclick="dismissProductAI()" class="hidden touch-target py-2.5 px-3.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold text-xs transition">
+                Omitir sugerencia
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- PANTALLA 2: VENTAS / CLIENTES (Segmento 2: Encargados datos cliente)  -->
+    <!-- ===================================================================== -->
+    <main id="screen-2" class="hidden grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+      <!-- Panel Izquierdo: FILTRAR CLIENTES (Basado en Boceto 2: Nombre, Activo, Estado) -->
+      <aside class="lg:col-span-3 bg-white border-2 border-[#1E293B] rounded-2xl p-5 shadow-sm relative hci-highlight">
+        <div class="hci-badge absolute -top-3 left-3 bg-indigo-100 text-indigo-900 border border-indigo-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+          AI: Búsqueda Filtrada · Inclusivo: Múltiples Rutas
+        </div>
+
+        <div class="flex items-center justify-between mb-4 pb-3 border-b border-slate-200">
+          <h2 class="text-base font-extrabold text-[#1E293B] uppercase tracking-wide">Filtrar</h2>
+          <button onclick="resetClientFilters()" class="text-xs font-semibold text-[#2563EB] hover:underline">Limpiar</button>
+        </div>
+
+        <div class="space-y-3">
+          <label class="touch-target flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+            <input type="checkbox" name="clientFilter" value="nombre" onchange="applyClientFilters()" class="w-5 h-5 accent-[#2563EB] rounded" />
+            <div>
+              <span class="block text-sm font-semibold text-[#1E293B]">Nombre (A - Z)</span>
+              <span class="block text-xs text-slate-500">Orden alfabético rápido</span>
+            </div>
+          </label>
+
+          <label class="touch-target flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+            <input type="checkbox" name="clientFilter" value="activo" onchange="applyClientFilters()" class="w-5 h-5 accent-[#2563EB] rounded" />
+            <div>
+              <span class="block text-sm font-semibold text-[#1E293B]">Activo</span>
+              <span class="block text-xs text-slate-500">Con compras últimos 30 días</span>
+            </div>
+          </label>
+
+          <label class="touch-target flex items-center gap-3 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+            <input type="checkbox" name="clientFilter" value="estado" onchange="applyClientFilters()" class="w-5 h-5 accent-[#2563EB] rounded" />
+            <div>
+              <span class="block text-sm font-semibold text-[#1E293B]">Estado (Crédito OK)</span>
+              <span class="block text-xs text-slate-500">Sin deuda pendiente</span>
+            </div>
+          </label>
+        </div>
+      </aside>
+
+      <!-- Zona Central + Derecha: Tarjetas de Clientes + Módulo IA Reporte -->
+      <section class="lg:col-span-9 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-white/80 border border-slate-200 rounded-2xl px-4 py-3">
+          <div>
+            <h2 class="text-lg font-bold text-[#1E293B]">Directorio de Clientes y Seguimiento</h2>
+            <p class="text-xs text-slate-600">Consulta rápida de estado comercial e historial entre visitas.</p>
+          </div>
+          <span id="client-count-badge" class="text-xs font-bold px-3 py-1.5 rounded-full bg-slate-100 text-[#1E293B] border border-slate-300">
+            4 clientes registrados
+          </span>
+        </div>
+
+        <!-- Tarjetas de Clientes (Nombre, Apellido, Avatar grande y accesible) -->
+        <div id="clients-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5 relative hci-highlight">
+          <div class="hci-badge absolute -top-3 left-4 bg-purple-100 text-purple-900 border border-purple-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full z-10">
+            Inclusivo: Áreas Táctiles Amplias &amp; Información Perceptible (Icono + Texto)
+          </div>
+          <!-- Renderizado por JS -->
+        </div>
+
+        <!-- Panel Inferior Derecho: IA - REPORTE (Como en Boceto 2) -->
+        <div class="flex justify-end">
+          <div class="w-full md:w-96 bg-[#1E293B] text-white rounded-2xl p-5 shadow-lg border-2 border-slate-700 relative hci-highlight">
+            <div class="hci-badge absolute -top-3 left-4 bg-amber-300 text-slate-900 border border-slate-900 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">
+              Semana 14: Transparencia y Control de Sugerencias IA
+            </div>
+
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-blue-300">IA · Reporte Comercial</span>
+              <span class="px-2 py-0.5 text-[11px] rounded bg-blue-600/30 text-blue-200 border border-blue-400/40">2 oportunidades</span>
+            </div>
+
+            <p id="ai-p2-summary" class="text-xs text-slate-300 mb-4 leading-relaxed">
+              La IA detectó clientes inactivos con historial favorable para reactivación comercial esta semana.
+            </p>
+
+            <div id="ai-p2-detail" class="hidden mb-4 p-3 rounded-xl bg-slate-800 border border-blue-400/50 text-xs text-slate-200 space-y-1">
+              <p class="font-bold text-blue-300">¿Por qué ves esto?</p>
+              <p>• <strong>Carlos Mendoza</strong> no registra pedidos hace 35 días (frecuencia habitual: 15 días).</p>
+              <p>• <strong>Lucía Paredes</strong> tiene línea de crédito aprobada al 100%.</p>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button onclick="toggleClientAISuggestion()" id="btn-ai-p2-view" class="touch-target flex-1 py-2.5 px-3 rounded-xl bg-[#2563EB] hover:bg-blue-500 text-white font-bold text-xs shadow transition">
+                Mostrar sugerencia
+              </button>
+              <button onclick="dismissClientAISuggestion()" class="touch-target py-2.5 px-3 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold text-xs transition">
+                Omitir sugerencia
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- PANTALLA 3: LOGÍSTICA (Segmento 3: Personal de logística / Almacén)   -->
+    <!-- ===================================================================== -->
+    <main id="screen-3" class="hidden grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+
+      <!-- Columna Izquierda: SUBIR CON RESTRICCIONES (Boceto 3: Subir -> Checkbox Producto / Cliente) -->
+      <section class="lg:col-span-4 bg-white border-2 border-[#1E293B] rounded-2xl p-6 shadow-sm flex flex-col justify-between relative hci-highlight">
+        <div class="hci-badge absolute -top-3 left-3 bg-rose-100 text-rose-900 border border-rose-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full">
+          Interacción: Restricciones (Constraints) &amp; Prevención de Errores
+        </div>
+
+        <div>
+          <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Carga Masiva en Nube</span>
+          <h2 class="text-xl font-extrabold text-[#1E293B] mt-0.5 mb-2">Subir Registros</h2>
+          <p class="text-xs text-slate-600 mb-5 leading-relaxed">
+            Selecciona primero el tipo de base de datos que vas a actualizar para habilitar la carga segura:
+          </p>
+
+          <div class="space-y-3 mb-6">
+            <label class="touch-target flex items-center gap-3.5 p-3.5 rounded-xl border-2 border-slate-200 hover:border-[#2563EB] cursor-pointer transition bg-slate-50/60">
+              <input type="checkbox" id="chk-upload-producto" onchange="validateLogisticsUpload()" class="w-5 h-5 accent-[#2563EB] rounded" />
+              <div>
+                <span class="block text-sm font-bold text-[#1E293B]">Producto</span>
+                <span class="block text-xs text-slate-500">Actualizar catálogo, precios y stock</span>
+              </div>
+            </label>
+
+            <label class="touch-target flex items-center gap-3.5 p-3.5 rounded-xl border-2 border-slate-200 hover:border-[#2563EB] cursor-pointer transition bg-slate-50/60">
+              <input type="checkbox" id="chk-upload-cliente" onchange="validateLogisticsUpload()" class="w-5 h-5 accent-[#2563EB] rounded" />
+              <div>
+                <span class="block text-sm font-bold text-[#1E293B]">Cliente</span>
+                <span class="block text-xs text-slate-500">Sincronizar cartera y estados de crédito</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <p id="upload-constraint-hint" class="text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-3">
+            ⚠️ Marca al menos una opción (Producto o Cliente) para activar el botón de subida.
+          </p>
+          <button
+            id="btn-logistics-upload"
+            onclick="executeLogisticsUpload()"
+            disabled
+            class="touch-target w-full py-3 px-4 rounded-xl bg-slate-300 text-slate-500 font-bold text-sm cursor-not-allowed transition flex items-center justify-center gap-2"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+            </svg>
+            <span>Subir Archivo a la Nube</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Columna Central: MÉTRICAS EN TIEMPO REAL (Boceto 3: Productos -> 5000 prod. / Cliente -> >1000 reg.) -->
+      <section class="lg:col-span-4 flex flex-col gap-5 justify-between relative hci-highlight">
+        <div class="hci-badge absolute -top-3 left-3 bg-sky-100 text-sky-900 border border-sky-700 text-[11px] font-bold px-2.5 py-0.5 rounded-full z-10">
+          Usabilidad: Visibilidad del Estado del Sistema
+        </div>
+
+        <!-- Tarjeta Productos -> 5000 prod. -->
+        <div class="flex-1 bg-white border-2 border-[#1E293B] rounded-2xl p-6 shadow-sm flex flex-col justify-center">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Inventario Sincronizado</span>
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> En línea
+            </span>
+          </div>
+          <h3 class="text-lg font-extrabold text-[#1E293B]">Productos</h3>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-slate-400 font-bold">→</span>
+            <span id="metric-products-count" class="text-3xl font-extrabold text-[#2563EB]">5,000</span>
+            <span class="text-sm font-semibold text-slate-600">prod. activos</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-2">Última sincronización: hace 2 minutos</p>
+        </div>
+
+        <!-- Tarjeta Cliente -> >1000 reg. -->
+        <div class="flex-1 bg-white border-2 border-[#1E293B] rounded-2xl p-6 shadow-sm flex flex-col justify-center">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Base Comercial</span>
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-0.5 rounded-full">
+              Verificado
+            </span>
+          </div>
+          <h3 class="text-lg font-extrabold text-[#1E293B]">Clientes</h3>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span class="text-slate-400 font-bold">→</span>
+            <span id="metric-clients-count" class="text-3xl font-extrabold text-[#1E293B]">&gt; 1,000</span>
+            <span class="text-sm font-semibold text-slate-600">registros</span>
+          </div>
+          <p class="text-xs text-slate-500 mt-2">Respaldo automático en nube activo</p>
+        </div>
+      </section>
+
+      <!-- Columna Derecha: MEJORAR CON IA [SÍ] / [NO] (Boceto 3: Agencia Humana Explícita) -->
+      <section class="lg:col-span-4 bg-[#1E293B] text-white rounded-2xl p-6 shadow-lg border-2 border-slate-700 flex flex-col justify-between relative hci-highlight">
+        <div class="hci-badge absolute -top-3 left-3 bg-amber-300 text-slate-900 border border-slate-900 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">
+          Semana 14: Agencia Humana · Inclusivo: Tolerancia al Error
+        </div>
+
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-600/30 border border-blue-400/40 text-blue-200 text-xs font-bold mb-3">
+            <span>🤖 Optimización de Rutas y Stock</span>
+          </div>
+          <h2 class="text-xl font-extrabold mb-2">Mejorar con IA</h2>
+          <p class="text-xs text-slate-300 leading-relaxed mb-4">
+            La IA puede depurar duplicados en los <strong>5,000 productos</strong> y priorizar entregas urgentes según margen comercial.
+          </p>
+          <div id="ai-p3-status-box" class="p-3.5 rounded-xl bg-slate-800 border border-slate-600 text-xs text-slate-200 mb-6">
+            <strong>Control del usuario:</strong> Ningún cambio se aplicará sin tu confirmación explícita. ¿Deseas ejecutar la mejora asistida?
+          </div>
+        </div>
+
+        <!-- Botones táctiles grandes SÍ / NO como en tu boceto 3 -->
+        <div class="grid grid-cols-2 gap-3">
+          <button onclick="decideLogisticsAI(true)" class="touch-target py-4 px-4 rounded-xl bg-[#2563EB] hover:bg-blue-500 text-white font-extrabold text-base shadow-md transition flex flex-col items-center justify-center">
+            <span>SÍ</span>
+            <span class="text-[11px] font-normal text-blue-100">Aplicar mejora</span>
+          </button>
+          <button onclick="decideLogisticsAI(false)" class="touch-target py-4 px-4 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-extrabold text-base border border-slate-500 transition flex flex-col items-center justify-center">
+            <span>NO</span>
+            <span class="text-[11px] font-normal text-slate-300">Mantener manual</span>
+          </button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL DE REVELACIÓN PROGRESIVA ("Ver más" en Productos / "Ver detalle" en Clientes) -->
+  <div id="detail-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="bg-white border-2 border-[#1E293B] rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <div class="flex items-start justify-between gap-3 pb-3 border-b border-slate-200">
+        <div>
+          <span id="modal-tag" class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-blue-100 text-[#2563EB]">Detalle</span>
+          <h3 id="modal-title" class="text-lg font-extrabold text-[#1E293B] mt-1">Título</h3>
+        </div>
+        <button onclick="closeDetailModal()" aria-label="Cerrar ventana" class="touch-target w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold flex items-center justify-center">
+          ✕
+        </button>
+      </div>
+      <div id="modal-body" class="py-4 text-sm text-slate-700 space-y-2">
+        <!-- Contenido dinámico -->
+      </div>
+      <div class="pt-3 border-t border-slate-200 flex justify-end gap-2">
+        <button onclick="closeDetailModal()" class="touch-target px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white font-bold text-sm">
+          Entendido
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST DE RETROALIMENTACIÓN INMEDIATA (Usabilidad: Visibilidad del Estado) -->
+  <div id="feedback-toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-[#1E293B] text-white border-l-4 border-[#2563EB] px-4 py-3.5 rounded-xl shadow-xl text-xs sm:text-sm font-medium flex items-center gap-3">
+    <span id="toast-icon" class="text-blue-400 font-bold text-base">✓</span>
+    <span id="toast-message">Acción completada</span>
+  </div>
+
+  <script>
+    // =========================================================================
+    // DATOS DE EJEMPLO FIELES A LOS BOCETOS DEL USUARIO (PULSO COMERCIAL)
+    // =========================================================================
+    const PRODUCTS_DATA = [
+      {
+        id: 1,
+        nombre: 'Mesa',
+        tipo: 'Mobiliario',
+        precio: 450,
+        stock: 12,
+        masVendido: true,
+        sku: 'PRD-001',
+        descripcion: 'Mesa de trabajo de madera melamínica resistente. Lista para despacho inmediato.'
+      },
+      {
+        id: 2,
+        nombre: 'Juguete',
+        tipo: 'Recreativo',
+        precio: 65,
+        stock: 48,
+        masVendido: true,
+        sku: 'PRD-002',
+        descripcion: 'Set didáctico armado seguro para niños. Alta rotación en campaña.'
+      },
+      {
+        id: 3,
+        nombre: 'Silla Ergonómica',
+        tipo: 'Mobiliario',
+        precio: 320,
+        stock: 8,
+        masVendido: false,
+        sku: 'PRD-003',
+        descripcion: 'Silla de oficina con soporte lumbar ajustable y base giratoria.'
+      },
+      {
+        id: 4,
+        nombre: 'Lámpara LED Escritorio',
+        tipo: 'Iluminación',
+        precio: 85,
+        stock: 25,
+        masVendido: false,
+        sku: 'PRD-004',
+        descripcion: 'Lámpara articulada de bajo consumo con 3 niveles de intensidad.'
+      }
+    ];
+
+    const CLIENTS_DATA = [
+      {
+        id: 1,
+        nombre: 'Carlos',
+        apellido: 'Mendoza',
+        empresa: 'Comercial Los Andes',
+        activo: true,
+        estadoCredito: 'Al día',
+        telefono: '987 654 321',
+        ultimaCompra: 'Hace 5 días'
+      },
+      {
+        id: 2,
+        nombre: 'Lucía',
+        apellido: 'Paredes',
+        empresa: 'Inversiones Lima Sur',
+        activo: true,
+        estadoCredito: 'Al día',
+        telefono: '912 345 678',
+        ultimaCompra: 'Hace 2 días'
+      },
+      {
+        id: 3,
+        nombre: 'Jorge',
+        apellido: 'Quispe',
+        empresa: 'Distribuidora El Sol',
+        activo: false,
+        estadoCredito: 'Pendiente',
+        telefono: '998 112 233',
+        ultimaCompra: 'Hace 42 días'
+      },
+      {
+        id: 4,
+        nombre: 'Ana',
+        apellido: 'Torres',
+        empresa: 'Bodega Central SAC',
+        activo: true,
+        estadoCredito: 'Al día',
+        telefono: '945 678 901',
+        ultimaCompra: 'Ayer'
+      }
+    ];
+
+    let currentScreen = 1;
+    let searchQuery = '';
+    let annotationsVisible = false;
+
+    // =========================================================================
+    // NAVEGACIÓN ENTRE PANTALLAS / SEGMENTOS
+    // =========================================================================
+    function switchScreen(screenNum) {
+      currentScreen = screenNum;
+
+      // Mostrar/ocultar vistas
+      [1, 2, 3].forEach(num => {
+        const screenEl = document.getElementById(`screen-${num}`);
+        const topBtn = document.getElementById(`btn-seg-${num}`);
+        const navTab = document.getElementById(`nav-tab-${num}`);
+
+        if (num === screenNum) {
+          screenEl.classList.remove('hidden');
+          screenEl.classList.add('grid');
+          topBtn.className = 'touch-target px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-blue-600 text-white shadow transition';
+          navTab.className = 'touch-target px-4 py-2 rounded-lg text-sm font-semibold bg-[#2563EB] text-white shadow transition';
+        } else {
+          screenEl.classList.add('hidden');
+          screenEl.classList.remove('grid');
+          topBtn.className = 'touch-target px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+          navTab.className = 'touch-target px-4 py-2 rounded-lg text-sm font-semibold text-slate-300 hover:text-white hover:bg-slate-700 transition';
+        }
+      });
+
+      // Actualizar subtítulo e input de búsqueda según contexto
+      const subtitle = document.getElementById('header-segment-subtitle');
+      const searchInput = document.getElementById('global-search-input');
+      searchInput.value = '';
+      searchQuery = '';
+
+      if (screenNum === 1) {
+        subtitle.textContent = 'Segmento 1: Encargados de ventas (Gestión de productos)';
+        searchInput.placeholder = 'Buscar producto (ej. Mesa, Juguete)...';
+        applyProductFilters();
+      } else if (screenNum === 2) {
+        subtitle.textContent = 'Segmento 2: Encargados de datos del cliente';
+        searchInput.placeholder = 'Buscar cliente por nombre o apellido...';
+        applyClientFilters();
+      } else {
+        subtitle.textContent = 'Segmento 3: Personal de logística y operaciones';
+        searchInput.placeholder = 'Buscar lote o registro logístico...';
+      }
+    }
+
+    // =========================================================================
+    // TOGGLE DE ANOTACIONES HCI & REGLA 60-30-10
+    // =========================================================================
+    function toggleAnnotations() {
+      annotationsVisible = !annotationsVisible;
+      document.body.classList.toggle('show-annotations', annotationsVisible);
+
+      const btn = document.getElementById('toggle-annotations');
+      const legend = document.getElementById('color-legend-banner');
+      btn.setAttribute('aria-pressed', String(annotationsVisible));
+
+      if (annotationsVisible) {
+        btn.querySelector('span').textContent = 'Anotaciones HCI & 60-30-10: ON';
+        btn.classList.add('bg-amber-400', 'text-slate-900');
+        btn.classList.remove('text-amber-300');
+        legend.classList.remove('hidden');
+        showToast('Etiquetas de Principios HCI y Regla 60-30-10 activadas');
+      } else {
+        btn.querySelector('span').textContent = 'Anotaciones HCI & 60-30-10: OFF';
+        btn.classList.remove('bg-amber-400', 'text-slate-900');
+        btn.classList.add('text-amber-300');
+        legend.classList.add('hidden');
+      }
+    }
+
+    function handleGlobalSearch(val) {
+      searchQuery = val.trim().toLowerCase();
+      if (currentScreen === 1) applyProductFilters();
+      if (currentScreen === 2) applyClientFilters();
+    }
+
+    // =========================================================================
+    // PANTALLA 1: LÓGICA DE PRODUCTOS, FILTROS Y IA
+    // =========================================================================
+    function applyProductFilters() {
+      const checked = Array.from(document.querySelectorAll('input[name="prodFilter"]:checked')).map(el => el.value);
+
+      const filtered = PRODUCTS_DATA.filter(item => {
+        if (searchQuery && !item.nombre.toLowerCase().includes(searchQuery) && !item.tipo.toLowerCase().includes(searchQuery)) {
+          return false;
+        }
+        if (checked.includes('tipo') && item.tipo !== 'Mobiliario') return false;
+        if (checked.includes('precio') && item.precio >= 100) return false;
+        if (checked.includes('stock') && item.stock <= 10) return false;
+        if (checked.includes('mas_vendido') && !item.masVendido) return false;
+        return true;
+      });
+
+      renderProducts(filtered);
+    }
+
+    function resetProductFilters() {
+      document.querySelectorAll('input[name="prodFilter"]').forEach(el => el.checked = false);
+      document.getElementById('global-search-input').value = '';
+      searchQuery = '';
+      applyProductFilters();
+      showToast('Filtros de productos restablecidos');
+    }
+
+    function renderProducts(list) {
+      const grid = document.getElementById('products-grid');
+      const badge = document.getElementById('product-count-badge');
+      badge.textContent = `Mostrando ${list.length} producto${list.length === 1 ? '' : 's'}`;
+
+      // Conservar el badge de anotación superior
+      const annotationBadge = grid.querySelector('.hci-badge');
+      grid.innerHTML = '';
+      if (annotationBadge) grid.appendChild(annotationBadge);
+
+      if (list.length === 0) {
+        grid.innerHTML += `
+          <div class="col-span-full bg-white border-2 border-dashed border-slate-300 rounded-2xl p-8 text-center">
+            <p class="font-bold text-[#1E293B] mb-1">No se encontraron productos con esos criterios</p>
+            <p class="text-xs text-slate-500 mb-3">Prueba desmarcar algún filtro para ampliar la búsqueda.</p>
+            <button onclick="resetProductFilters()" class="touch-target px-4 py-2 rounded-xl bg-[#2563EB] text-white text-xs font-bold">Mostrar todos</button>
+          </div>
+        `;
+        return;
+      }
+
+      list.forEach(prod => {
+        const stockColor = prod.stock > 10 ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-amber-50 text-amber-800 border-amber-200';
+        const card = document.createElement('article');
+        card.className = 'bg-white border-2 border-[#1E293B] rounded-2xl p-4 shadow-sm flex gap-4 items-center hover:shadow-md transition';
+        card.innerHTML = `
+          <!-- Miniatura visual del producto (Como el recuadro de imagen en tu boceto 1) -->
+          <div class="w-24 h-24 rounded-xl bg-slate-100 border border-slate-300 flex flex-col items-center justify-center shrink-0 text-slate-500">
+            <svg class="w-9 h-9 text-[#1E293B]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+            </svg>
+            <span class="text-[10px] font-bold mt-1 text-slate-600">${prod.sku}</span>
+          </div>
+
+          <!-- Atributos estructurados: Nombre, Precio, Stock y Botón "Ver más" -->
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-base font-extrabold text-[#1E293B] truncate">${prod.nombre}</h3>
+              ${prod.masVendido ? '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-[#2563EB]">Top Ventas</span>' : ''}
+            </div>
+
+            <div class="mt-1.5 space-y-1 text-xs">
+              <p class="text-slate-700"><strong class="text-[#1E293B]">Precio:</strong> S/ ${prod.precio.toFixed(2)}</p>
+              <p class="flex items-center gap-1.5">
+                <strong class="text-[#1E293B]">Stock:</strong>
+                <span class="px-2 py-0.5 rounded-md border font-semibold ${stockColor}">${prod.stock} uds</span>
+              </p>
+            </div>
+
+            <div class="mt-3">
+              <button onclick="openProductDetail(${prod.id})" class="touch-target px-4 py-1.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-bold shadow-xs transition">
+                Ver más
+              </button>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function openProductDetail(id) {
+      const p = PRODUCTS_DATA.find(x => x.id === id);
+      if (!p) return;
+      document.getElementById('modal-tag').textContent = `Objeto Producto · ${p.sku}`;
+      document.getElementById('modal-title').textContent = p.nombre;
+      document.getElementById('modal-body').innerHTML = `
+        <p class="text-slate-600">${p.descripcion}</p>
+        <div class="grid grid-cols-2 gap-3 pt-2">
+          <div class="p-3 rounded-xl bg-slate-100 border border-slate-200">
+            <span class="block text-xs text-slate-500">Precio Unitario</span>
+            <strong class="text-base text-[#1E293B]">S/ ${p.precio.toFixed(2)}</strong>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-100 border border-slate-200">
+            <span class="block text-xs text-slate-500">Stock Disponible</span>
+            <strong class="text-base text-[#2563EB]">${p.stock} unidades</strong>
+          </div>
+        </div>
+        <p class="text-xs text-slate-500 pt-2">✓ Principio aplicado: <strong>Revelación Progresiva</strong> (se muestran detalles técnicos solo bajo demanda).</p>
+      `;
+      document.getElementById('detail-modal').classList.remove('hidden');
+    }
+
+    function generateProductAI() {
+      document.getElementById('ai-p1-suggestion').classList.remove('hidden');
+      document.getElementById('btn-ai-p1-dismiss').classList.remove('hidden');
+      document.getElementById('btn-ai-p1-generate').textContent = 'Confirmar reposición';
+      showToast('Sugerencia logística generada por IA. Requiere tu confirmación.');
+    }
+
+    function dismissProductAI() {
+      document.getElementById('ai-p1-suggestion').classList.add('hidden');
+      document.getElementById('btn-ai-p1-dismiss').classList.add('hidden');
+      document.getElementById('btn-ai-p1-generate').textContent = 'Generar';
+      showToast('Sugerencia de IA omitida. Mantienes el control manual.');
+    }
+
+    // =========================================================================
+    // PANTALLA 2: LÓGICA DE CLIENTES Y IA REPORTE
+    // =========================================================================
+    function applyClientFilters() {
+      const checked = Array.from(document.querySelectorAll('input[name="clientFilter"]:checked')).map(el => el.value);
+
+      let filtered = CLIENTS_DATA.filter(c => {
+        const fullName = `${c.nombre} ${c.apellido} ${c.empresa}`.toLowerCase();
+        if (searchQuery && !fullName.includes(searchQuery)) return false;
+        if (checked.includes('activo') && !c.activo) return false;
+        if (checked.includes('estado') && c.estadoCredito !== 'Al día') return false;
+        return true;
+      });
+
+      if (checked.includes('nombre')) {
+        filtered = [...filtered].sort((a, b) => a.nombre.localeCompare(b.nombre));
+      }
+
+      renderClients(filtered);
+    }
+
+    function resetClientFilters() {
+      document.querySelectorAll('input[name="clientFilter"]').forEach(el => el.checked = false);
+      document.getElementById('global-search-input').value = '';
+      searchQuery = '';
+      applyClientFilters();
+      showToast('Filtros de clientes limpiados');
+    }
+
+    function renderClients(list) {
+      const grid = document.getElementById('clients-grid');
+      const badge = document.getElementById('client-count-badge');
+      badge.textContent = `${list.length} cliente${list.length === 1 ? '' : 's'} mostrado${list.length === 1 ? '' : 's'}`;
+
+      const annotationBadge = grid.querySelector('.hci-badge');
+      grid.innerHTML = '';
+      if (annotationBadge) grid.appendChild(annotationBadge);
+
+      list.forEach(cli => {
+        const statusStyle = cli.estadoCredito === 'Al día'
+          ? 'bg-emerald-50 text-emerald-800 border-emerald-300'
+          : 'bg-amber-50 text-amber-800 border-amber-300';
+
+        const card = document.createElement('article');
+        card.className = 'bg-white border-2 border-[#1E293B] rounded-2xl p-4 shadow-sm flex items-center gap-4 hover:shadow-md transition';
+        card.innerHTML = `
+          <!-- Avatar de usuario (Como el icono de persona en tu boceto 2) -->
+          <div class="w-16 h-16 rounded-2xl bg-[#1E293B] text-white flex items-center justify-center font-extrabold text-lg shrink-0">
+            ${cli.nombre[0]}${cli.apellido[0]}
+          </div>
+
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-base font-extrabold text-[#1E293B] truncate">${cli.nombre} ${cli.apellido}</h3>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full border ${statusStyle}">
+                ${cli.estadoCredito === 'Al día' ? '✓ Al día' : '⏳ Pendiente'}
+              </span>
+            </div>
+            <p class="text-xs text-slate-600 truncate mt-0.5">${cli.empresa}</p>
+            <div class="mt-3 flex items-center justify-between gap-2">
+              <span class="text-[11px] text-slate-500">Última actividad: ${cli.ultimaCompra}</span>
+              <button onclick="openClientDetail(${cli.id})" class="touch-target px-3.5 py-1.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white text-xs font-bold transition">
+                Ver ficha
+              </button>
+            </div>
+          </div>
+        `;
+        grid.appendChild(card);
+      });
+    }
+
+    function openClientDetail(id) {
+      const c = CLIENTS_DATA.find(x => x.id === id);
+      if (!c) return;
+      document.getElementById('modal-tag').textContent = 'Ficha de Cliente';
+      document.getElementById('modal-title').textContent = `${c.nombre} ${c.apellido}`;
+      document.getElementById('modal-body').innerHTML = `
+        <p><strong>Empresa:</strong> ${c.empresa}</p>
+        <p><strong>Teléfono directo:</strong> ${c.telefono}</p>
+        <p><strong>Estado crediticio:</strong> ${c.estadoCredito}</p>
+        <p><strong>Última interacción:</strong> ${c.ultimaCompra}</p>
+      `;
+      document.getElementById('detail-modal').classList.remove('hidden');
+    }
+
+    function toggleClientAISuggestion() {
+      const detail = document.getElementById('ai-p2-detail');
+      detail.classList.toggle('hidden');
+      showToast('Mostrando explicación transparente del reporte IA');
+    }
+
+    function dismissClientAISuggestion() {
+      document.getElementById('ai-p2-detail').classList.add('hidden');
+      showToast('Sugerencia de reporte IA omitida por el usuario');
+    }
+
+    // =========================================================================
+    // PANTALLA 3: LOGÍSTICA (RESTRICCIONES DE SUBIDA + AGENCIA HUMANA SÍ/NO)
+    // =========================================================================
+    function validateLogisticsUpload() {
+      const prodChecked = document.getElementById('chk-upload-producto').checked;
+      const cliChecked = document.getElementById('chk-upload-cliente').checked;
+      const btn = document.getElementById('btn-logistics-upload');
+      const hint = document.getElementById('upload-constraint-hint');
+
+      if (prodChecked || cliChecked) {
+        btn.disabled = false;
+        btn.className = 'touch-target w-full py-3 px-4 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white font-bold text-sm shadow cursor-pointer transition flex items-center justify-center gap-2';
+        hint.className = 'text-xs font-medium text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2 mb-3';
+        hint.textContent = '✓ Selección válida. Listo para subir datos de forma segura.';
+      } else {
+        btn.disabled = true;
+        btn.className = 'touch-target w-full py-3 px-4 rounded-xl bg-slate-300 text-slate-500 font-bold text-sm cursor-not-allowed transition flex items-center justify-center gap-2';
+        hint.className = 'text-xs font-medium text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 mb-3';
+        hint.textContent = '⚠️ Marca al menos una opción (Producto o Cliente) para activar el botón de subida.';
+      }
+    }
+
+    function executeLogisticsUpload() {
+      const prodChecked = document.getElementById('chk-upload-producto').checked;
+      const cliChecked = document.getElementById('chk-upload-cliente').checked;
+
+      if (prodChecked) {
+        document.getElementById('metric-products-count').textContent = '5,040';
+      }
+      if (cliChecked) {
+        document.getElementById('metric-clients-count').textContent = '> 1,025';
+      }
+      showToast('✓ Carga completada y sincronizada en la nube en tiempo real');
+    }
+
+    function decideLogisticsAI(accepted) {
+      const box = document.getElementById('ai-p3-status-box');
+      if (accepted) {
+        box.className = 'p-3.5 rounded-xl bg-emerald-950/80 border border-emerald-400 text-xs text-emerald-100 mb-6';
+        box.innerHTML = '<strong>✓ Mejora aplicada por confirmación del usuario:</strong> Se optimizaron 18 rutas de despacho y se depuraron 12 registros duplicados.';
+        showToast('Optimización IA ejecutada tras tu confirmación explícita');
+      } else {
+        box.className = 'p-3.5 rounded-xl bg-slate-800 border border-slate-500 text-xs text-slate-200 mb-6';
+        box.innerHTML = '<strong>✕ Acción cancelada por el usuario:</strong> Los datos permanecen sin cambios automáticos.';
+        showToast('Operación IA cancelada. Mantienes control total');
+      }
+    }
+
+    // =========================================================================
+    // UTILIDADES DE MODAL Y TOAST
+    // =========================================================================
+    function closeDetailModal() {
+      document.getElementById('detail-modal').classList.add('hidden');
+    }
+
+    let toastTimeout;
+    function showToast(msg) {
+      const toast = document.getElementById('feedback-toast');
+      document.getElementById('toast-message').textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 3200);
+    }
+
+    // Inicializar Pantalla 1 al cargar
+    window.addEventListener('DOMContentLoaded', () => {
+      renderProducts(PRODUCTS_DATA);
+      renderClients(CLIENTS_DATA);
+    });
+  </script>
+</body>
+</html>
